@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #fafaf8;
+    color: #0a0a0a;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f3f2ef;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b8b6b0;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0a0a0a;
+}
+
+/* Hide horizontal scrollbar on interactive rail while keeping drag/wheel smooth */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Realistic brushed metal clothing rail rod */
+.rail-rod {
+  background: linear-gradient(
+    180deg,
+    #f3f3f2 0%,
+    #c9c9c7 22%,
+    #7b7b79 52%,
+    #d6d6d4 78%,
+    #3d3d3b 100%
+  );
+  box-shadow:
+    0 12px 24px -8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+/* Subtle paper texture for hanging price tags */
+.hang-tag-card {
+  background: linear-gradient(175deg, #ffffff 0%, #f5f3ee 100%);
+  box-shadow:
+    0 10px 24px -6px rgba(10, 10, 10, 0.22),
+    0 2px 6px rgba(10, 10, 10, 0.08);
+}
