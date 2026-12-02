@@ -11,8 +11,8 @@ export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
 
   usePageMeta(
-    "Checkout | WOW MEN'S WEAR",
-    "Complete your WOW MEN'S WEAR order securely."
+    "Checkout | WOW SHOW",
+    "Complete your WOW SHOW order securely."
   );
 
   const [form, setForm] = useState({

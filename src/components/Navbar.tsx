@@ -51,7 +51,7 @@ export const Navbar: React.FC = () => {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Original WOW MEN'S WEAR Brand Logo */}
+          {/* Original WOW SHOW Brand Logo */}
           <Link to="/" className="group flex items-center gap-3">
             <div className="relative flex h-9 w-9 items-center justify-center rounded-full border border-obsidian bg-obsidian text-ivory transition-transform duration-300 group-hover:scale-105">
               <span className="font-display text-lg font-semibold tracking-tighter">W</span>

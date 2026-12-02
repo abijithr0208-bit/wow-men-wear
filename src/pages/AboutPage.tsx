@@ -6,8 +6,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 export const AboutPage: React.FC = () => {
   usePageMeta(
-    "About Us | WOW MEN'S WEAR",
-    "Learn about WOW MEN'S WEAR — Wear Your Style. Own Your Attitude."
+    "About Us | WOW SHOW",
+    "Learn about WOW SHOW — Wear Your Style. Own Your Attitude."
   );
 
   return (

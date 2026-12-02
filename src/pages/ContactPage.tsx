@@ -6,8 +6,8 @@ import { submitContactMessage } from '../services/dataService';
 
 export const ContactPage: React.FC = () => {
   usePageMeta(
-    "Contact | WOW MEN'S WEAR",
-    "Get in touch with WOW MEN'S WEAR customer concierge and studio support."
+    "Contact | WOW SHOW",
+    "Get in touch with WOW SHOW customer concierge and studio support."
   );
 
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });

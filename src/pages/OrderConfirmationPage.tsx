@@ -10,8 +10,8 @@ export const OrderConfirmationPage: React.FC = () => {
   const { lastOrder } = useStore();
 
   usePageMeta(
-    "Order Confirmed | WOW MEN'S WEAR",
-    "Thank you for shopping with WOW MEN'S WEAR."
+    "Order Confirmed | WOW SHOW",
+    "Thank you for shopping with WOW SHOW."
   );
 
   if (!lastOrder) {

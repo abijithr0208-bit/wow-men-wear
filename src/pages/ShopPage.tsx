@@ -10,11 +10,11 @@ interface ShopPageProps {
 export const ShopPage: React.FC<ShopPageProps> = ({ newArrivalsOnly = false }) => {
   usePageMeta(
     newArrivalsOnly
-      ? "New Arrivals | WOW MEN'S WEAR"
-      : "Shop Collection | WOW MEN'S WEAR",
+      ? "New Arrivals | WOW SHOW"
+      : "Shop Collection | WOW SHOW",
     newArrivalsOnly
-      ? "Explore the latest men's streetwear and graphic T-shirt arrivals from WOW MEN'S WEAR."
-      : "Browse all 15 authentic men's streetwear jerseys and graphic T-shirts from WOW MEN'S WEAR."
+      ? "Explore the latest men's streetwear and graphic T-shirt arrivals from WOW SHOW."
+      : "Browse all 15 authentic men's streetwear jerseys and graphic T-shirts from WOW SHOW."
   );
 
   return (

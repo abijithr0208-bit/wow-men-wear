@@ -127,7 +127,7 @@ export const HeroScene3D: React.FC<{ featuredImages: string[]; onSelectCenter?: 
     <div className="relative flex h-full w-full items-center justify-center">
       <img
         src={featuredImages[0]}
-        alt="WOW MEN'S WEAR Featured Streetwear"
+        alt="WOW SHOW Featured Streetwear"
         className="max-h-[380px] object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.25)]"
       />
     </div>

@@ -1,4 +1,4 @@
--- WOW MEN'S WEAR — PostgreSQL + Supabase Schema
+-- WOW SHOW — PostgreSQL + Supabase Schema
 -- Run this SQL in your Supabase SQL Editor to provision tables, RLS policies, and Storage bucket.
 
 create extension if not exists "pgcrypto";

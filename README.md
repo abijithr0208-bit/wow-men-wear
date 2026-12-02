@@ -1,4 +1,4 @@
-# WOW MEN'S WEAR — Premium 3D Fashion E-Commerce Storefront
+# WOW SHOW — Premium 3D Fashion E-Commerce Storefront
 
 > **WEAR YOUR STYLE. OWN YOUR ATTITUDE.**
 

@@ -37,8 +37,8 @@ export const ProductDetailsPage: React.FC = () => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   usePageMeta(
-    product ? `${product.name} | WOW MEN'S WEAR` : "Product | WOW MEN'S WEAR",
-    product?.description || "Exclusive men's streetwear from WOW MEN'S WEAR."
+    product ? `${product.name} | WOW SHOW` : "Product | WOW SHOW",
+    product?.description || "Exclusive men's streetwear from WOW SHOW."
   );
 
   useEffect(() => {

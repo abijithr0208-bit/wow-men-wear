@@ -9,8 +9,8 @@ import { usePageMeta } from '../hooks/usePageMeta';
 
 export const HomePage: React.FC = () => {
   usePageMeta(
-    "WOW MEN'S WEAR | Wear Your Style. Own Your Attitude.",
-    "Discover WOW MEN'S WEAR — luxury men's streetwear, oversized graphic T-shirts, and anime-inspired jerseys on an interactive 3D clothing rail."
+    "WOW SHOW | Wear Your Style. Own Your Attitude.",
+    "Discover WOW SHOW — luxury men's streetwear, oversized graphic T-shirts, and anime-inspired jerseys on an interactive 3D clothing rail."
   );
 
   return (

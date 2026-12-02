@@ -9,8 +9,8 @@ export const CollectionsPage: React.FC = () => {
   const [activeCollection, setActiveCollection] = useState<string>('All');
 
   usePageMeta(
-    "Collections | WOW MEN'S WEAR",
-    "Explore curated capsule collections by WOW MEN'S WEAR including Grand Line Archive, Artisan Atelier, Web-Slinger Capsule, and Apex Motorsport."
+    "Collections | WOW SHOW",
+    "Explore curated capsule collections by WOW SHOW including Grand Line Archive, Artisan Atelier, Web-Slinger Capsule, and Apex Motorsport."
   );
 
   const capsules = useMemo(() => {

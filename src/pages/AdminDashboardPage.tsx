@@ -42,8 +42,8 @@ export const AdminDashboardPage: React.FC = () => {
   } = useStore();
 
   usePageMeta(
-    "Admin Dashboard | WOW MEN'S WEAR",
-    "Manage products, pricing, sizes, stock, orders, and customers for WOW MEN'S WEAR."
+    "Admin Dashboard | WOW SHOW",
+    "Manage products, pricing, sizes, stock, orders, and customers for WOW SHOW."
   );
 
   const [email, setEmail] = useState('admin@wowmenswear.com');
