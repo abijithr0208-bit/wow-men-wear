@@ -1,14 +1,18 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
-
-const ANNOUNCEMENTS = [
-  'New Collection Available.',
-  'Free Shipping on Selected Orders.',
-  'Latest Streetwear Arrivals.',
-];
+import { useStore } from '../context/StoreContext';
 
 export const AnnouncementBar: React.FC = () => {
-  const repeated = [...ANNOUNCEMENTS, ...ANNOUNCEMENTS, ...ANNOUNCEMENTS, ...ANNOUNCEMENTS];
+  const { siteContent } = useStore();
+  const items =
+    siteContent.announcementItems && siteContent.announcementItems.length > 0
+      ? siteContent.announcementItems
+      : [
+          'New Collection Available.',
+          'Free Shipping on Selected Orders.',
+          'Latest Streetwear Arrivals.',
+        ];
+  const repeated = [...items, ...items, ...items, ...items];
 
   return (
     <div className="relative w-full overflow-hidden bg-obsidian text-ivory border-b border-white/10 py-2 text-[11px] tracking-[0.22em] uppercase">

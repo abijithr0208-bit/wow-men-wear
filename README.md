@@ -1,22 +1,23 @@
-# WOW MEN'S WEAR — Premium 3D Fashion E-Commerce Storefront
+# Wow Show — Dual-Portal 3D Fashion E-Commerce Platform
 
 > **WEAR YOUR STYLE. OWN YOUR ATTITUDE.**
 
-## Overview
-A responsive React + TypeScript + Vite + Tailwind CSS + Framer Motion + Three.js (`@react-three/fiber`) + Supabase storefront featuring:
-- **Hero 3D Studio Stage** powered by Three.js / React Three Fiber
-- **Interactive Horizontal Clothing Rail** with auto-gliding garments on wooden/steel hangers, hanging paper price tags, 3D hover rotation, and drag/arrow controls
-- **On Hangers / On Models Toggle** displaying the 15 authentic extracted garment photographs from the uploaded 10-page PDF without modifying prints or garment silhouettes
-- **Full E-Commerce Flows**: Category, Price, Size (`S–XXL`), Color, and New Arrivals filters, Quick View, Wishlist, Slide-out Cart Drawer, Product Details Page, Checkout, and Order Confirmation
-- **Admin Dashboard (`/admin`)**: Product CRUD, image upload (Supabase Storage / local fallback), size & stock management, order status updates, and customer management
+## Architecture: Two Separate Portals, One Backend
+1. **User Website (`/`)**: Public luxury men's fashion storefront with Three.js 3D stage, Interactive Clothing Rail, **On Hangers / On Models** toggle, catalog filters, Product Details, Cart, Wishlist, Checkout, and Customer Login (`/login`, `/account` — `role: "user"`). Contains zero admin links or controls.
+2. **Admin Website (`/admin`)**: Separate restricted operations portal (`/admin/login` → `/admin`) with server-verified `role: "admin"` authentication. Manage products, upload images, update prices/sizes/stock, view dashboard statistics, manage orders & users, and edit live storefront content.
+3. **Backend API (`server/index.mjs`)**: Node.js HTTP server with `scrypt` password hashing, HMAC-SHA256 `HttpOnly` scoped cookies (`wow_user_token` and `wow_admin_token`), and strict RBAC enforcing **HTTP 403 Forbidden** whenever non-admins attempt to access `/api/admin/*` endpoints.
 
-## Quick Start
+## Local Development
+Start both the Backend API and Vite Frontend:
 ```bash
-npm install
-npm run dev
+npm run dev:api   # Backend API on http://127.0.0.1:4000
+npm run dev       # Vite Frontend on http://localhost:5173 (proxies /api to :4000)
 ```
 
-## Supabase Setup
-1. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-2. Run `supabase/schema.sql` inside your Supabase SQL Editor to create the `products`, `orders`, `customers`, and `contact_messages` tables, RLS policies, and `product-images` storage bucket.
-3. Without `.env` configured, the storefront runs seamlessly using persistent LocalStorage seeded with all 15 extracted PDF garments (Demo admin login: `admin@wowmenswear.com` / `wow2026`).
+## Production Deployment
+```bash
+npm run build
+npm run start     # Serves both "/" and "/admin" plus "/api/*" from a single origin
+```
+
+Configure server credentials in `.env` (see `.env.example`; never expose `ADMIN_*` or `JWT_SECRET` in `VITE_*` variables).

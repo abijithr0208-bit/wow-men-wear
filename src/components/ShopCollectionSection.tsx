@@ -94,7 +94,7 @@ export const ShopCollectionSection: React.FC<ShopCollectionSectionProps> = ({
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-ash">
-            WOW MEN&apos;S WEAR ARCHIVE
+            Wow Show ARCHIVE
           </p>
           <h2 className="mt-2 font-display text-3xl sm:text-5xl font-semibold tracking-tight text-obsidian">
             {heading}

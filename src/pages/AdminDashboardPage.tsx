@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Database,
+  BarChart3,
   Edit3,
-  Lock,
+  ExternalLink,
+  FileText,
   LogOut,
+  MessageSquare,
   Package,
   Plus,
   RotateCcw,
+  Save,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
   Upload,
@@ -16,56 +19,53 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { isSupabaseConfigured } from '../lib/supabase';
-import { uploadProductImage } from '../services/dataService';
-import { ALL_SIZES, type OrderStatus, type Product, type SizeCode } from '../types';
-import { formatPrice, getTotalStock, slugify } from '../utils/format';
+import { uploadAdminImage } from '../services/dataService';
+import { ALL_SIZES, type OrderStatus, type Product, type SiteContent, type SizeCode } from '../types';
+import { formatPrice, slugify } from '../utils/format';
 
-type AdminTab = 'products' | 'orders' | 'customers';
+type AdminTab = 'overview' | 'products' | 'orders' | 'users' | 'content';
 
 const EMPTY_STOCK: Record<SizeCode, number> = { S: 10, M: 15, L: 15, XL: 10, XXL: 8 };
 
 export const AdminDashboardPage: React.FC = () => {
   const {
     products,
-    orders,
-    customers,
-    isAdminAuthenticated,
-    adminEmail,
-    loginAdmin,
+    siteContent,
+    adminUser,
+    adminStats,
+    adminOrders,
+    adminUsers,
+    adminMessages,
     logoutAdmin,
     upsertProduct,
     deleteProduct,
-    updateOrderStatus,
-    deleteCustomer,
     resetCatalogToPdf,
+    updateOrderStatus,
+    toggleUserStatus,
+    removeUserAccount,
+    saveContent,
   } = useStore();
 
   usePageMeta(
-    "Admin Dashboard | WOW MEN'S WEAR",
-    "Manage products, pricing, sizes, stock, orders, and customers for WOW MEN'S WEAR."
+    'Admin Portal | Wow Show',
+    'Protected operations portal for managing Wow Show products, orders, users, statistics, and content.'
   );
 
-  const [email, setEmail] = useState('admin@wowmenswear.com');
-  const [password, setPassword] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [tab, setTab] = useState<AdminTab>('products');
+  const [tab, setTab] = useState<AdminTab>('overview');
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Modal state for Add / Edit Product
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  const totalRevenue = useMemo(
-    () => orders.reduce((sum, o) => sum + (o.status !== 'Cancelled' ? o.total : 0), 0),
-    [orders]
+  const [contentForm, setContentForm] = useState<SiteContent>(siteContent);
+  const [announcementText, setAnnouncementText] = useState(
+    siteContent.announcementItems.join('\n')
   );
 
-  const lowStockCount = useMemo(
-    () => products.filter((p) => getTotalStock(p) < 15).length,
-    [products]
-  );
+  useEffect(() => {
+    setContentForm(siteContent);
+    setAnnouncementText(siteContent.announcementItems.join('\n'));
+  }, [siteContent]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -74,13 +74,6 @@ export const AdminDashboardPage: React.FC = () => {
       `${p.name} ${p.category} ${p.collection} ${p.color}`.toLowerCase().includes(q)
     );
   }, [products, searchQuery]);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    const res = await loginAdmin(email, password);
-    if (!res.ok) setAuthError(res.error || 'Authentication failed');
-  };
 
   const openNewProductModal = () => {
     const now = new Date().toISOString();
@@ -117,7 +110,7 @@ export const AdminDashboardPage: React.FC = () => {
     if (!file || !editingProduct) return;
     setUploadingImage(true);
     try {
-      const url = await uploadProductImage(file);
+      const url = await uploadAdminImage(file);
       setEditingProduct({
         ...editingProduct,
         [field]: url,
@@ -144,175 +137,117 @@ export const AdminDashboardPage: React.FC = () => {
     setIsCreatingNew(false);
   };
 
-  if (!isAdminAuthenticated) {
-    return (
-      <div className="min-h-[80vh] bg-ivory flex items-center justify-center px-4 py-16">
-        <motion.form
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          onSubmit={handleLogin}
-          className="w-full max-w-md rounded-[28px] border border-stone-200 bg-white p-8 sm:p-10 shadow-luxury space-y-6"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-obsidian text-ivory">
-              <Lock className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ash">
-                WOW MEN&apos;S WEAR
-              </p>
-              <h1 className="font-display text-3xl font-semibold text-obsidian">Admin Studio</h1>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-alabaster px-4 py-3 text-xs text-ash space-y-1">
-            <div className="flex items-center gap-2 font-semibold text-obsidian">
-              <Database className="w-3.5 h-3.5 text-champagne" />
-              <span>
-                {isSupabaseConfigured
-                  ? 'Connected to Supabase Auth & PostgreSQL'
-                  : 'Local Studio Persistence Mode (Supabase Ready)'}
-              </span>
-            </div>
-            {!isSupabaseConfigured && (
-              <p className="font-mono text-[11px]">
-                Demo login: <strong>admin@wowmenswear.com</strong> / <strong>wow2026</strong>
-              </p>
-            )}
-          </div>
-
-          {authError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
-              {authError}
-            </div>
-          )}
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1.5">
-                Admin Email
-              </label>
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm focus:border-obsidian focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1.5">
-                Password
-              </label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-stone-300 px-4 py-3 text-sm focus:border-obsidian focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full rounded-full bg-obsidian py-3.5 text-xs font-semibold uppercase tracking-[0.2em] text-ivory hover:bg-graphite transition"
-          >
-            Sign In to Dashboard
-          </button>
-        </motion.form>
-      </div>
-    );
-  }
+  const handleSaveContent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const lines = announcementText
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    await saveContent({
+      ...contentForm,
+      announcementItems: lines.length > 0 ? lines : siteContent.announcementItems,
+    });
+  };
 
   return (
-    <div className="min-h-[82vh] bg-ivory py-10 sm:py-12">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-8 space-y-8">
-        {/* Top Bar */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-stone-200 pb-6">
-          <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-ash">
-              Operations Console • {adminEmail}
-            </p>
-            <h1 className="mt-1 font-display text-3xl sm:text-5xl font-semibold text-obsidian">
-              Admin Dashboard
-            </h1>
+    <div className="min-h-screen bg-[#F5F4F0] text-obsidian">
+      {/* Standalone Admin Portal Header (Completely Separate from User Website) */}
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0A0A0C] text-ivory">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 sm:px-8 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-champagne text-obsidian">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-[0.24em] text-champagne">
+                Wow Show • Admin Portal
+              </p>
+              <h1 className="font-display text-xl sm:text-2xl font-semibold">
+                Operations Control Center
+              </h1>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-2 text-[11px] font-mono uppercase tracking-wider text-obsidian">
-              <Database className="w-3.5 h-3.5 text-champagne" />
-              <span>{isSupabaseConfigured ? 'Supabase Live' : 'Local Store'}</span>
+            <span className="hidden sm:inline-flex items-center rounded-full border border-white/15 px-3.5 py-1.5 text-[11px] font-mono text-stone-300">
+              {adminUser?.email} (Admin)
             </span>
 
-            <button
-              type="button"
-              onClick={resetCatalogToPdf}
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-obsidian hover:border-obsidian transition"
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ivory hover:bg-white/10 transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset PDF Catalog</span>
-            </button>
+              <span>Open User Site</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
 
             <button
               type="button"
               onClick={logoutAdmin}
-              className="inline-flex items-center gap-1.5 rounded-full bg-obsidian px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ivory hover:bg-graphite transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-champagne px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-obsidian hover:bg-white transition"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
             </button>
           </div>
         </div>
+      </header>
 
-        {/* KPI Cards */}
+      <main className="mx-auto max-w-[1440px] px-4 sm:px-8 py-8 sm:py-10 space-y-8">
+        {/* KPI Statistics Strip */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="rounded-2xl border border-stone-200 bg-white p-5">
             <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">
-              Catalog Products
+              Total Revenue
             </p>
             <p className="mt-2 font-display text-3xl font-semibold text-obsidian">
-              {products.length}
+              {formatPrice(adminStats?.totalRevenue ?? 0)}
             </p>
-            <p className="mt-1 text-xs text-ash">{lowStockCount} low-stock alerts</p>
+            <p className="mt-1 text-xs text-ash">Active storefront sales</p>
           </div>
 
           <div className="rounded-2xl border border-stone-200 bg-white p-5">
             <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">Orders</p>
             <p className="mt-2 font-display text-3xl font-semibold text-obsidian">
-              {orders.length}
+              {adminStats?.totalOrders ?? adminOrders.length}
             </p>
             <p className="mt-1 text-xs text-ash">
-              {orders.filter((o) => o.status === 'Pending').length} pending fulfillment
+              {adminStats?.pendingOrders ?? 0} pending fulfillment
             </p>
           </div>
 
           <div className="rounded-2xl border border-stone-200 bg-white p-5">
-            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">Revenue</p>
+            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">Products</p>
             <p className="mt-2 font-display text-3xl font-semibold text-obsidian">
-              {formatPrice(totalRevenue)}
+              {adminStats?.totalProducts ?? products.length}
             </p>
-            <p className="mt-1 text-xs text-ash">Net active orders</p>
+            <p className="mt-1 text-xs text-ash">
+              {adminStats?.lowStockProducts ?? 0} low-stock alerts
+            </p>
           </div>
 
           <div className="rounded-2xl border border-stone-200 bg-white p-5">
-            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">Customers</p>
+            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-ash">Users</p>
             <p className="mt-2 font-display text-3xl font-semibold text-obsidian">
-              {customers.length}
+              {adminStats?.totalUsers ?? adminUsers.filter((u) => u.role === 'user').length}
             </p>
-            <p className="mt-1 text-xs text-ash">Registered buyers</p>
+            <p className="mt-1 text-xs text-ash">
+              {adminStats?.totalMessages ?? adminMessages.length} inquiries
+            </p>
           </div>
         </div>
 
-        {/* Tabs */}
+        {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex rounded-full border border-stone-300 bg-alabaster p-1">
+          <div className="flex flex-wrap gap-1.5 rounded-2xl border border-stone-300 bg-white p-1.5">
             {[
+              { id: 'overview' as AdminTab, label: 'Statistics', icon: BarChart3 },
               { id: 'products' as AdminTab, label: 'Products & Stock', icon: ShoppingBag },
               { id: 'orders' as AdminTab, label: 'Orders', icon: Package },
-              { id: 'customers' as AdminTab, label: 'Customers', icon: Users },
+              { id: 'users' as AdminTab, label: 'Users', icon: Users },
+              { id: 'content' as AdminTab, label: 'Website Content', icon: FileText },
             ].map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -321,7 +256,7 @@ export const AdminDashboardPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
                     active ? 'bg-obsidian text-ivory' : 'text-ash hover:text-obsidian'
                   }`}
                 >
@@ -333,18 +268,26 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           {tab === 'products' && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter products..."
+                placeholder="Search products..."
                 className="rounded-full border border-stone-300 bg-white px-4 py-2 text-xs focus:border-obsidian focus:outline-none"
               />
               <button
                 type="button"
+                onClick={resetCatalogToPdf}
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] hover:border-obsidian"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset PDF</span>
+              </button>
+              <button
+                type="button"
                 onClick={openNewProductModal}
-                className="inline-flex items-center gap-2 rounded-full bg-obsidian px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory hover:bg-graphite transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-obsidian px-5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-ivory hover:bg-graphite"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Product</span>
@@ -353,7 +296,64 @@ export const AdminDashboardPage: React.FC = () => {
           )}
         </div>
 
-        {/* PRODUCTS TAB */}
+        {/* TAB: OVERVIEW */}
+        {tab === 'overview' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-7 rounded-[24px] border border-stone-200 bg-white p-6 space-y-4">
+              <h2 className="font-display text-2xl font-semibold text-obsidian">Recent Orders</h2>
+              {adminOrders.length === 0 ? (
+                <p className="py-10 text-center text-sm text-ash">No orders placed yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {adminOrders.slice(0, 6).map((o) => (
+                    <div
+                      key={o.id}
+                      className="flex items-center justify-between rounded-xl bg-alabaster px-4 py-3 text-xs"
+                    >
+                      <div>
+                        <p className="font-mono font-semibold text-obsidian">{o.orderNumber}</p>
+                        <p className="text-ash">
+                          {o.customerName} • {o.city}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono font-semibold text-obsidian">
+                          {formatPrice(o.total)}
+                        </p>
+                        <p className="font-mono text-[10px] uppercase text-ash">{o.status}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 rounded-[24px] border border-stone-200 bg-white p-6 space-y-4">
+              <h2 className="font-display text-2xl font-semibold text-obsidian flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-champagne" />
+                <span>Customer Messages</span>
+              </h2>
+              {adminMessages.length === 0 ? (
+                <p className="py-10 text-center text-sm text-ash">No contact messages yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {adminMessages.slice(0, 5).map((m) => (
+                    <div key={m.id} className="rounded-xl bg-alabaster p-3.5 text-xs space-y-1">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-obsidian">{m.name}</span>
+                        <span className="text-ash">{m.email}</span>
+                      </div>
+                      <p className="font-medium text-obsidian">{m.subject}</p>
+                      <p className="text-ash">{m.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: PRODUCTS */}
         {tab === 'products' && (
           <div className="overflow-x-auto rounded-[24px] border border-stone-200 bg-white">
             <table className="w-full min-w-[820px] text-left text-sm">
@@ -447,13 +447,12 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* ORDERS TAB */}
+        {/* TAB: ORDERS */}
         {tab === 'orders' && (
           <div className="overflow-x-auto rounded-[24px] border border-stone-200 bg-white">
-            {orders.length === 0 ? (
+            {adminOrders.length === 0 ? (
               <div className="p-14 text-center text-sm text-ash">
-                No customer orders yet. Place a test checkout order from the storefront to inspect
-                it here.
+                No customer orders yet. Orders placed on the User Website appear here immediately.
               </div>
             ) : (
               <table className="w-full min-w-[820px] text-left text-sm">
@@ -467,7 +466,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
-                  {orders.map((order) => (
+                  {adminOrders.map((order) => (
                     <tr key={order.id} className="hover:bg-alabaster/40">
                       <td className="px-5 py-4">
                         <p className="font-mono text-xs font-semibold text-obsidian">
@@ -500,13 +499,13 @@ export const AdminDashboardPage: React.FC = () => {
                           }
                           className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-obsidian focus:border-obsidian focus:outline-none"
                         >
-                          {(['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] as OrderStatus[]).map(
-                            (st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            )
-                          )}
+                          {(
+                            ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] as OrderStatus[]
+                          ).map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
                         </select>
                       </td>
                     </tr>
@@ -517,62 +516,199 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* CUSTOMERS TAB */}
-        {tab === 'customers' && (
+        {/* TAB: USERS */}
+        {tab === 'users' && (
           <div className="overflow-x-auto rounded-[24px] border border-stone-200 bg-white">
-            {customers.length === 0 ? (
-              <div className="p-14 text-center text-sm text-ash">
-                Customers appear automatically once orders are placed at checkout.
-              </div>
-            ) : (
-              <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="border-b border-stone-200 bg-alabaster/80 text-[10px] font-mono uppercase tracking-[0.18em] text-ash">
-                  <tr>
-                    <th className="px-5 py-4">Customer</th>
-                    <th className="px-4 py-4">Phone</th>
-                    <th className="px-4 py-4">Location</th>
-                    <th className="px-4 py-4">Orders</th>
-                    <th className="px-4 py-4">Lifetime Spend</th>
-                    <th className="px-5 py-4 text-right">Manage</th>
+            <table className="w-full min-w-[740px] text-left text-sm">
+              <thead className="border-b border-stone-200 bg-alabaster/80 text-[10px] font-mono uppercase tracking-[0.18em] text-ash">
+                <tr>
+                  <th className="px-5 py-4">User</th>
+                  <th className="px-4 py-4">Role</th>
+                  <th className="px-4 py-4">Status</th>
+                  <th className="px-4 py-4">Orders</th>
+                  <th className="px-4 py-4">Total Spend</th>
+                  <th className="px-5 py-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {adminUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-alabaster/40">
+                    <td className="px-5 py-4">
+                      <p className="font-semibold text-obsidian">{u.fullName}</p>
+                      <p className="text-xs text-ash">{u.email}</p>
+                    </td>
+                    <td className="px-4 py-4">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                          u.role === 'admin'
+                            ? 'bg-obsidian text-champagne'
+                            : 'bg-alabaster text-obsidian'
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 font-mono text-xs">
+                      {u.isActive ? 'Active' : 'Suspended'}
+                    </td>
+                    <td className="px-4 py-4 font-mono text-xs">{u.totalOrders ?? 0}</td>
+                    <td className="px-4 py-4 font-mono font-semibold">
+                      {formatPrice(u.totalSpent ?? 0)}
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {u.id !== adminUser?.id && (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleUserStatus(u.id, !u.isActive)}
+                            className="rounded-full border border-stone-300 px-3 py-1 text-[11px] font-medium hover:border-obsidian"
+                          >
+                            {u.isActive ? 'Suspend' : 'Activate'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeUserAccount(u.id)}
+                            className="rounded-full border border-stone-300 p-2 text-ash hover:border-red-500 hover:text-red-600"
+                            aria-label={`Delete ${u.email}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {customers.map((customer) => (
-                    <tr key={customer.id} className="hover:bg-alabaster/40">
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-obsidian">{customer.fullName}</p>
-                        <p className="text-xs text-ash">{customer.email}</p>
-                      </td>
-                      <td className="px-4 py-4 text-xs font-mono text-obsidian">
-                        {customer.phone}
-                      </td>
-                      <td className="px-4 py-4 text-xs text-ash">
-                        {customer.city}, {customer.country}
-                      </td>
-                      <td className="px-4 py-4 font-mono text-xs text-obsidian">
-                        {customer.totalOrders}
-                      </td>
-                      <td className="px-4 py-4 font-mono font-semibold text-obsidian">
-                        {formatPrice(customer.totalSpent)}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteCustomer(customer.id)}
-                          className="rounded-full border border-stone-300 p-2 text-ash hover:border-red-500 hover:text-red-600 transition"
-                          aria-label={`Remove ${customer.fullName}`}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+
+        {/* TAB: WEBSITE CONTENT */}
+        {tab === 'content' && (
+          <form
+            onSubmit={handleSaveContent}
+            className="rounded-[24px] border border-stone-200 bg-white p-6 sm:p-8 space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-obsidian">
+                  Storefront Content Editor
+                </h2>
+                <p className="text-xs text-ash">
+                  Changes published here update the live User Website immediately.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-full bg-obsidian px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-ivory hover:bg-graphite"
+              >
+                <Save className="w-4 h-4" />
+                <span>Publish Changes</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Announcement Bar Messages (One per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={announcementText}
+                  onChange={(e) => setAnnouncementText(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Hero Badge
+                </label>
+                <input
+                  type="text"
+                  value={contentForm.heroBadge}
+                  onChange={(e) => setContentForm({ ...contentForm, heroBadge: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Brand Tagline
+                </label>
+                <input
+                  type="text"
+                  value={contentForm.brandTagline}
+                  onChange={(e) => setContentForm({ ...contentForm, brandTagline: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Hero Headline
+                </label>
+                <input
+                  type="text"
+                  value={contentForm.heroHeadline}
+                  onChange={(e) => setContentForm({ ...contentForm, heroHeadline: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Hero Subheading
+                </label>
+                <textarea
+                  rows={2}
+                  value={contentForm.heroSubheading}
+                  onChange={(e) =>
+                    setContentForm({ ...contentForm, heroSubheading: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  About Us Intro
+                </label>
+                <textarea
+                  rows={3}
+                  value={contentForm.aboutIntro}
+                  onChange={(e) => setContentForm({ ...contentForm, aboutIntro: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={contentForm.contactEmail}
+                  onChange={(e) => setContentForm({ ...contentForm, contactEmail: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-ash mb-1">
+                  Contact Phone
+                </label>
+                <input
+                  type="text"
+                  value={contentForm.contactPhone}
+                  onChange={(e) => setContentForm({ ...contentForm, contactPhone: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-4 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+          </form>
+        )}
+      </main>
 
       {/* Add / Edit Product Modal */}
       {editingProduct && (
@@ -598,7 +734,6 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Image Uploads */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
                 <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-ash">
@@ -772,7 +907,6 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Sizes & Stock per size */}
             <div className="space-y-2.5">
               <p className="text-[11px] font-mono uppercase tracking-[0.14em] text-ash">
                 Sizes &amp; Stock Inventory

@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { HeroScene3D } from './HeroScene3D';
 
 export const HeroSection: React.FC = () => {
-  const { products } = useStore();
+  const { products, siteContent } = useStore();
   const navigate = useNavigate();
   const { scrollY } = useScroll();
   const yParallax = useTransform(scrollY, [0, 500], [0, 42]);
@@ -25,11 +25,9 @@ export const HeroSection: React.FC = () => {
 
   return (
     <section className="relative overflow-hidden border-b border-stone-200/80 bg-gradient-to-b from-ivory via-ivory to-alabaster/70">
-      {/* Subtle architectural radial glow */}
       <div className="pointer-events-none absolute -top-24 right-0 h-[420px] w-[420px] rounded-full bg-champagne/10 blur-3xl" />
 
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-10 px-4 sm:px-8 py-12 sm:py-16 lg:grid-cols-12 lg:py-20">
-        {/* Editorial Copy Column */}
         <motion.div
           initial={{ opacity: 0, y: 26 }}
           animate={{ opacity: 1, y: 0 }}
@@ -38,16 +36,15 @@ export const HeroSection: React.FC = () => {
         >
           <div className="inline-flex items-center gap-2.5 rounded-full border border-stone-300/90 bg-white/80 px-4 py-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-obsidian backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5 text-champagne" />
-            <span>WOW MEN&apos;S WEAR — Season 2026</span>
+            <span>{siteContent.heroBadge}</span>
           </div>
 
           <h1 className="font-display text-4xl sm:text-6xl xl:text-[68px] font-semibold leading-[1.02] tracking-[-0.02em] text-obsidian">
-            STYLE THAT SPEAKS WITHOUT WORDS.
+            {siteContent.heroHeadline}
           </h1>
 
           <p className="max-w-xl text-base sm:text-lg leading-relaxed text-ash font-light">
-            Discover your next favourite look. Explore exclusive men&apos;s streetwear and graphic
-            T-shirts.
+            {siteContent.heroSubheading}
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -68,7 +65,6 @@ export const HeroSection: React.FC = () => {
             </Link>
           </div>
 
-          {/* Minimalist Brand Metrics Strip */}
           <div className="grid grid-cols-3 gap-4 border-t border-stone-200 pt-7 max-w-lg">
             <div>
               <p className="font-display text-2xl sm:text-3xl font-semibold text-obsidian">
@@ -93,7 +89,6 @@ export const HeroSection: React.FC = () => {
           </div>
         </motion.div>
 
-        {/* 3D Fashion Visual Column */}
         <motion.div
           style={{ y: yParallax }}
           initial={{ opacity: 0, scale: 0.96 }}

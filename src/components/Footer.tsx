@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useStore } from '../context/StoreContext';
 
 export const Footer: React.FC = () => {
+  const { currentUser, siteContent } = useStore();
+
   return (
     <footer className="border-t border-stone-200 bg-obsidian text-ivory">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-14 sm:py-16">
@@ -13,10 +16,10 @@ export const Footer: React.FC = () => {
               </div>
               <div>
                 <p className="font-display text-2xl font-semibold tracking-[0.14em] uppercase">
-                  WOW MEN&apos;S WEAR
+                  Wow Show
                 </p>
                 <p className="text-[10px] tracking-[0.26em] text-champagne uppercase">
-                  WEAR YOUR STYLE. OWN YOUR ATTITUDE.
+                  {siteContent.brandTagline}
                 </p>
               </div>
             </div>
@@ -56,7 +59,7 @@ export const Footer: React.FC = () => {
 
           <div className="md:col-span-2 space-y-3">
             <h3 className="text-[11px] font-mono uppercase tracking-[0.22em] text-stone-400">
-              Studio
+              Customer Care
             </h3>
             <ul className="space-y-2.5 text-sm text-stone-200">
               <li>
@@ -75,8 +78,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/admin" className="hover:text-champagne transition">
-                  Admin Dashboard
+                <Link
+                  to={currentUser ? '/account' : '/login'}
+                  className="hover:text-champagne transition"
+                >
+                  {currentUser ? 'My Account' : 'Sign In'}
                 </Link>
               </li>
             </ul>
@@ -89,15 +95,15 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs text-stone-400 leading-relaxed">
               <li>• Complimentary shipping on orders above ₹1,499</li>
               <li>• 7-day easy size exchange on unworn items</li>
-              <li>• Authentic WOW MEN&apos;S WEAR graphic drops</li>
+              <li>• Authentic Wow Show graphic drops</li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-stone-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} WOW MEN&apos;S WEAR. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} Wow Show. All rights reserved.</p>
           <p className="font-mono tracking-[0.18em] uppercase text-[10px]">
-            Wear Your Style. Own Your Attitude.
+            {siteContent.brandTagline}
           </p>
         </div>
       </div>

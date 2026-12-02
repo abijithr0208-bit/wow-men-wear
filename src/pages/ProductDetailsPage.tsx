@@ -37,8 +37,8 @@ export const ProductDetailsPage: React.FC = () => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   usePageMeta(
-    product ? `${product.name} | WOW MEN'S WEAR` : "Product | WOW MEN'S WEAR",
-    product?.description || "Exclusive men's streetwear from WOW MEN'S WEAR."
+    product ? `${product.name} | Wow Show` : 'Product | Wow Show',
+    product?.description || "Exclusive men's streetwear from Wow Show."
   );
 
   useEffect(() => {
@@ -377,7 +377,7 @@ export const ProductDetailsPage: React.FC = () => {
                 </div>
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-obsidian shrink-0 mt-0.5" />
-                  <span>Authentic WOW MEN&apos;S WEAR release — quality inspected before dispatch.</span>
+                  <span>Authentic Wow Show release — quality inspected before dispatch.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-obsidian shrink-0 mt-0.5" />

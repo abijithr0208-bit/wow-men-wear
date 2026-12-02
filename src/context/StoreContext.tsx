@@ -1,22 +1,45 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { INITIAL_PRODUCTS } from '../data/initialProducts';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   createOrderRecord,
-  fetchCustomers,
-  fetchOrders,
+  DEFAULT_CONTENT,
+  deleteAdminProduct,
+  deleteAdminUser,
+  fetchAdminContent,
+  fetchAdminOrders,
+  fetchAdminStats,
+  fetchAdminUsers,
+  fetchCurrentAdmin,
+  fetchCurrentCustomer,
   fetchProducts,
-  removeProduct,
-  saveCustomers,
-  saveProduct,
-  updateOrderStatusRecord,
+  fetchSiteContent,
+  loginAdminAccount,
+  loginCustomerAccount,
+  logoutAdminAccount,
+  logoutCustomerAccount,
+  registerCustomerAccount,
+  resetAdminProducts,
+  saveAdminProduct,
+  updateAdminContent,
+  updateAdminOrderStatus,
+  updateAdminUser,
 } from '../services/dataService';
-import type { CartItem, Customer, Order, OrderStatus, Product, SizeCode, ViewMode } from '../types';
+import type {
+  AdminStats,
+  AuthUser,
+  CartItem,
+  ContactMessage,
+  Order,
+  OrderStatus,
+  Product,
+  SiteContent,
+  SizeCode,
+  ViewMode,
+} from '../types';
 
 interface StoreContextValue {
   products: Product[];
-  orders: Order[];
-  customers: Customer[];
+  siteContent: SiteContent;
   cart: CartItem[];
   wishlist: string[];
   viewMode: ViewMode;
@@ -24,9 +47,32 @@ interface StoreContextValue {
   isSearchOpen: boolean;
   quickViewProduct: Product | null;
   lastOrder: Order | null;
-  isAdminAuthenticated: boolean;
-  adminEmail: string | null;
   toastMessage: string | null;
+
+  // Separate Customer Session ("user")
+  currentUser: AuthUser | null;
+  userSessionChecked: boolean;
+  loginUser: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  registerUser: (payload: {
+    fullName: string;
+    email: string;
+    password: string;
+    phone?: string;
+    city?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  logoutUser: () => Promise<void>;
+
+  // Separate Admin Session ("admin")
+  adminUser: AuthUser | null;
+  adminSessionChecked: boolean;
+  adminStats: AdminStats | null;
+  adminOrders: Order[];
+  adminUsers: AuthUser[];
+  adminMessages: ContactMessage[];
+  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logoutAdmin: () => Promise<void>;
+  refreshAdminData: () => Promise<void>;
+
   setViewMode: (mode: ViewMode) => void;
   setIsCartOpen: (open: boolean) => void;
   setIsSearchOpen: (open: boolean) => void;
@@ -41,8 +87,7 @@ interface StoreContextValue {
   cartSubtotal: number;
   shippingFee: number;
   cartTotal: number;
-  upsertProduct: (product: Product, isNew: boolean) => Promise<void>;
-  deleteProduct: (id: string) => Promise<void>;
+
   placeOrder: (customerInfo: {
     customerName: string;
     customerEmail: string;
@@ -55,12 +100,15 @@ interface StoreContextValue {
     paymentMethod: string;
     notes?: string;
   }) => Promise<Order>;
+
+  upsertProduct: (product: Product, isNew: boolean) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
+  resetCatalogToPdf: () => Promise<void>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
-  deleteCustomer: (customerId: string) => Promise<void>;
-  loginAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
-  logoutAdmin: () => Promise<void>;
+  toggleUserStatus: (userId: string, isActive: boolean) => Promise<void>;
+  removeUserAccount: (userId: string) => Promise<void>;
+  saveContent: (patch: Partial<SiteContent>) => Promise<void>;
   showToast: (msg: string) => void;
-  resetCatalogToPdf: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -68,12 +116,10 @@ const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 const CART_KEY = 'wow_mens_wear_cart_v1';
 const WISHLIST_KEY = 'wow_mens_wear_wishlist_v1';
 const LAST_ORDER_KEY = 'wow_mens_wear_last_order_v1';
-const ADMIN_SESSION_KEY = 'wow_mens_wear_admin_session_v1';
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_CONTENT);
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(CART_KEY) || '[]');
@@ -101,9 +147,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [adminEmail, setAdminEmail] = useState<string | null>(() =>
-    localStorage.getItem(ADMIN_SESSION_KEY)
-  );
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [userSessionChecked, setUserSessionChecked] = useState(false);
+
+  const [adminUser, setAdminUser] = useState<AuthUser | null>(null);
+  const [adminSessionChecked, setAdminSessionChecked] = useState(false);
+  const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
+  const [adminOrders, setAdminOrders] = useState<Order[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AuthUser[]>([]);
+  const [adminMessages, setAdminMessages] = useState<ContactMessage[]>([]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -118,27 +171,49 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     let active = true;
     (async () => {
-      const [loadedProducts, loadedOrders, loadedCustomers] = await Promise.all([
+      const [loadedProducts, loadedContent, userSession, adminSession] = await Promise.all([
         fetchProducts(),
-        fetchOrders(),
-        fetchCustomers(),
+        fetchSiteContent(),
+        fetchCurrentCustomer(),
+        fetchCurrentAdmin(),
       ]);
       if (!active) return;
       setProducts(loadedProducts);
-      setOrders(loadedOrders);
-      setCustomers(loadedCustomers);
-
-      if (isSupabaseConfigured && supabase) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session?.user?.email) {
-          setAdminEmail(data.session.user.email);
-        }
-      }
+      setSiteContent(loadedContent);
+      setCurrentUser(userSession);
+      setUserSessionChecked(true);
+      setAdminUser(adminSession);
+      setAdminSessionChecked(true);
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    const [stats, orders, users, contentRes, refreshedProducts] = await Promise.all([
+      fetchAdminStats(),
+      fetchAdminOrders(),
+      fetchAdminUsers(),
+      fetchAdminContent(),
+      fetchProducts(),
+    ]);
+    setAdminStats(stats);
+    setAdminOrders(orders);
+    setAdminUsers(users);
+    setAdminMessages(contentRes.messages);
+    setSiteContent(contentRes.content);
+    setProducts(refreshedProducts);
+  }, []);
+
+  useEffect(() => {
+    if (adminUser && adminUser.role === 'admin') {
+      refreshAdminData().catch(() => {
+        // Session expired or unauthorized
+        setAdminUser(null);
+      });
+    }
+  }, [adminUser, refreshAdminData]);
 
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
@@ -218,23 +293,60 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
   const cartTotal = cartSubtotal + shippingFee;
 
-  const upsertProduct = useCallback(
-    async (product: Product, isNew: boolean) => {
-      const updated = await saveProduct(product, isNew);
-      setProducts(updated);
-      showToast(isNew ? 'Product added to catalog' : 'Product updated');
+  // Customer Auth Actions
+  const loginUser = useCallback(async (email: string, password: string) => {
+    try {
+      const user = await loginCustomerAccount(email, password);
+      setCurrentUser(user);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+  }, []);
+
+  const registerUser = useCallback(
+    async (payload: {
+      fullName: string;
+      email: string;
+      password: string;
+      phone?: string;
+      city?: string;
+    }) => {
+      try {
+        const user = await registerCustomerAccount(payload);
+        setCurrentUser(user);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: (err as Error).message };
+      }
     },
-    [showToast]
+    []
   );
 
-  const deleteProduct = useCallback(
-    async (id: string) => {
-      const updated = await removeProduct(id);
-      setProducts(updated);
-      showToast('Product deleted');
-    },
-    [showToast]
-  );
+  const logoutUser = useCallback(async () => {
+    await logoutCustomerAccount();
+    setCurrentUser(null);
+    showToast('Signed out');
+  }, [showToast]);
+
+  // Admin Auth Actions
+  const loginAdmin = useCallback(async (email: string, password: string) => {
+    try {
+      const admin = await loginAdminAccount(email, password);
+      setAdminUser(admin);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: (err as Error).message };
+    }
+  }, []);
+
+  const logoutAdmin = useCallback(async () => {
+    await logoutAdminAccount();
+    setAdminUser(null);
+    setAdminStats(null);
+    setAdminOrders([]);
+    setAdminUsers([]);
+  }, []);
 
   const placeOrder = useCallback(
     async (customerInfo: {
@@ -249,112 +361,91 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       paymentMethod: string;
       notes?: string;
     }) => {
-      const now = new Date().toISOString();
-      const order: Order = {
-        id: `ord-${Date.now()}`,
-        orderNumber: `WOW-${Math.floor(100000 + Math.random() * 900000)}`,
+      const order = await createOrderRecord({
         ...customerInfo,
-        items: cart.map((item) => ({
-          productId: item.productId,
-          name: item.name,
-          size: item.size,
-          quantity: item.quantity,
-          price: item.price,
-          imageUrl: item.imageUrl,
+        items: cart.map((i) => ({
+          productId: i.productId,
+          size: i.size,
+          quantity: i.quantity,
         })),
-        subtotal: cartSubtotal,
-        shippingFee,
-        total: cartTotal,
-        status: 'Pending',
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      await createOrderRecord(order);
-      // Deduct stock in catalog
-      for (const item of cart) {
-        const target = products.find((p) => p.id === item.productId);
-        if (target) {
-          const updatedStock = {
-            ...target.stockBySize,
-            [item.size]: Math.max(0, (target.stockBySize[item.size] ?? 0) - item.quantity),
-          };
-          await saveProduct({ ...target, stockBySize: updatedStock, updatedAt: now }, false);
-        }
-      }
-
-      const [nextProducts, nextOrders, nextCustomers] = await Promise.all([
-        fetchProducts(),
-        fetchOrders(),
-        fetchCustomers(),
-      ]);
-      setProducts(nextProducts);
-      setOrders(nextOrders);
-      setCustomers(nextCustomers);
+      });
+      const updatedProducts = await fetchProducts();
+      setProducts(updatedProducts);
       setLastOrder(order);
       localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
       clearCart();
       return order;
     },
-    [cart, cartSubtotal, cartTotal, clearCart, products, shippingFee]
+    [cart, clearCart]
   );
+
+  const upsertProduct = useCallback(
+    async (product: Product, isNew: boolean) => {
+      const updated = await saveAdminProduct(product, isNew);
+      setProducts(updated);
+      await refreshAdminData();
+      showToast(isNew ? 'Product added to catalog' : 'Product updated');
+    },
+    [refreshAdminData, showToast]
+  );
+
+  const deleteProduct = useCallback(
+    async (id: string) => {
+      const updated = await deleteAdminProduct(id);
+      setProducts(updated);
+      await refreshAdminData();
+      showToast('Product deleted');
+    },
+    [refreshAdminData, showToast]
+  );
+
+  const resetCatalogToPdf = useCallback(async () => {
+    const updated = await resetAdminProducts();
+    setProducts(updated);
+    await refreshAdminData();
+    showToast('Catalog restored to the 15 PDF garments');
+  }, [refreshAdminData, showToast]);
 
   const updateOrderStatus = useCallback(
     async (orderId: string, status: OrderStatus) => {
-      const next = await updateOrderStatusRecord(orderId, status);
-      setOrders(next);
+      const next = await updateAdminOrderStatus(orderId, status);
+      setAdminOrders(next);
+      await refreshAdminData();
       showToast(`Order marked as ${status}`);
+    },
+    [refreshAdminData, showToast]
+  );
+
+  const toggleUserStatus = useCallback(
+    async (userId: string, isActive: boolean) => {
+      await updateAdminUser(userId, { isActive });
+      await refreshAdminData();
+      showToast(isActive ? 'User account enabled' : 'User account suspended');
+    },
+    [refreshAdminData, showToast]
+  );
+
+  const removeUserAccount = useCallback(
+    async (userId: string) => {
+      await deleteAdminUser(userId);
+      await refreshAdminData();
+      showToast('User removed');
+    },
+    [refreshAdminData, showToast]
+  );
+
+  const saveContent = useCallback(
+    async (patch: Partial<SiteContent>) => {
+      const next = await updateAdminContent(patch);
+      setSiteContent(next);
+      showToast('Website content updated');
     },
     [showToast]
   );
 
-  const deleteCustomer = useCallback(
-    async (customerId: string) => {
-      const next = customers.filter((c) => c.id !== customerId);
-      setCustomers(next);
-      await saveCustomers(next);
-      showToast('Customer removed');
-    },
-    [customers, showToast]
-  );
-
-  const loginAdmin = useCallback(async (email: string, password: string) => {
-    if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return { ok: false, error: error.message };
-      const signedEmail = data.user?.email ?? email;
-      setAdminEmail(signedEmail);
-      localStorage.setItem(ADMIN_SESSION_KEY, signedEmail);
-      return { ok: true };
-    }
-
-    const expectedEmail = (import.meta.env.VITE_ADMIN_EMAIL as string) || 'admin@wowmenswear.com';
-    if (email.trim().toLowerCase() === expectedEmail.toLowerCase() && password === 'wow2026') {
-      setAdminEmail(email.trim());
-      localStorage.setItem(ADMIN_SESSION_KEY, email.trim());
-      return { ok: true };
-    }
-    return { ok: false, error: 'Invalid credentials. Use admin@wowmenswear.com / wow2026' };
-  }, []);
-
-  const logoutAdmin = useCallback(async () => {
-    if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
-    }
-    setAdminEmail(null);
-    localStorage.removeItem(ADMIN_SESSION_KEY);
-  }, []);
-
-  const resetCatalogToPdf = useCallback(() => {
-    localStorage.setItem('wow_mens_wear_products_v1', JSON.stringify(INITIAL_PRODUCTS));
-    setProducts(INITIAL_PRODUCTS);
-    showToast('Catalog restored to the 15 PDF garments');
-  }, [showToast]);
-
   const value: StoreContextValue = {
     products,
-    orders,
-    customers,
+    siteContent,
     cart,
     wishlist,
     viewMode,
@@ -362,9 +453,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     isSearchOpen,
     quickViewProduct,
     lastOrder,
-    isAdminAuthenticated: Boolean(adminEmail),
-    adminEmail,
     toastMessage,
+    currentUser,
+    userSessionChecked,
+    loginUser,
+    registerUser,
+    logoutUser,
+    adminUser,
+    adminSessionChecked,
+    adminStats,
+    adminOrders,
+    adminUsers,
+    adminMessages,
+    loginAdmin,
+    logoutAdmin,
+    refreshAdminData,
     setViewMode,
     setIsCartOpen,
     setIsSearchOpen,
@@ -379,15 +482,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     cartSubtotal,
     shippingFee,
     cartTotal,
+    placeOrder,
     upsertProduct,
     deleteProduct,
-    placeOrder,
-    updateOrderStatus,
-    deleteCustomer,
-    loginAdmin,
-    logoutAdmin,
-    showToast,
     resetCatalogToPdf,
+    updateOrderStatus,
+    toggleUserStatus,
+    removeUserAccount,
+    saveContent,
+    showToast,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

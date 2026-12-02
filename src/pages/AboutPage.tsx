@@ -2,12 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 
 export const AboutPage: React.FC = () => {
+  const { siteContent } = useStore();
+
   usePageMeta(
-    "About Us | WOW MEN'S WEAR",
-    "Learn about WOW MEN'S WEAR — Wear Your Style. Own Your Attitude."
+    'About Us | Wow Show',
+    'Learn about Wow Show — Wear Your Style. Own Your Attitude.'
   );
 
   return (
@@ -19,15 +22,13 @@ export const AboutPage: React.FC = () => {
       <div className="mx-auto max-w-5xl px-4 sm:px-8 space-y-14">
         <div className="space-y-5">
           <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-ash">
-            About WOW MEN&apos;S WEAR
+            About Wow Show
           </p>
           <h1 className="font-display text-4xl sm:text-6xl font-semibold leading-[1.06] text-obsidian">
-            WEAR YOUR STYLE. OWN YOUR ATTITUDE.
+            {siteContent.brandTagline}
           </h1>
           <p className="max-w-3xl text-base sm:text-lg leading-relaxed text-ash">
-            WOW MEN&apos;S WEAR was built around one conviction: everyday menswear should never
-            blend into the background. Our curated drops unite oversized streetwear silhouettes,
-            anime-inspired graphic jerseys, and bold contemporary art prints.
+            {siteContent.aboutIntro}
           </p>
         </div>
 

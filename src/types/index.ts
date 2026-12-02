@@ -6,6 +6,54 @@ export type ViewMode = 'hangers' | 'models';
 
 export type OrderStatus = 'Pending' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
 
+export type UserRole = 'user' | 'admin';
+
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  phone?: string;
+  city?: string;
+  country?: string;
+  isActive: boolean;
+  totalOrders?: number;
+  totalSpent?: number;
+  createdAt: string;
+}
+
+export interface SiteContent {
+  announcementItems: string[];
+  heroBadge: string;
+  heroHeadline: string;
+  heroSubheading: string;
+  brandTagline: string;
+  brandStatement: string;
+  aboutIntro: string;
+  contactEmail: string;
+  contactPhone: string;
+  contactAddress: string;
+}
+
+export interface AdminStats {
+  totalProducts: number;
+  lowStockProducts: number;
+  totalOrders: number;
+  pendingOrders: number;
+  totalRevenue: number;
+  totalUsers: number;
+  totalMessages: number;
+}
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -53,6 +101,7 @@ export interface OrderItem {
 export interface Order {
   id: string;
   orderNumber: string;
+  userId?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -70,19 +119,6 @@ export interface Order {
   notes?: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface Customer {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  city: string;
-  country: string;
-  totalOrders: number;
-  totalSpent: number;
-  lastOrderAt: string;
-  createdAt: string;
 }
 
 export interface ProductFilters {

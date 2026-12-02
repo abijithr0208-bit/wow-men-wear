@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, Menu, Search, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { AnnouncementBar } from './AnnouncementBar';
 
@@ -15,7 +15,7 @@ const NAV_LINKS = [
 ];
 
 export const Navbar: React.FC = () => {
-  const { cartCount, wishlist, setIsCartOpen, setIsSearchOpen } = useStore();
+  const { cartCount, wishlist, currentUser, setIsCartOpen, setIsSearchOpen } = useStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -51,7 +51,7 @@ export const Navbar: React.FC = () => {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Original WOW MEN'S WEAR Brand Logo */}
+          {/* Wow Show Brand Logo */}
           <Link to="/" className="group flex items-center gap-3">
             <div className="relative flex h-9 w-9 items-center justify-center rounded-full border border-obsidian bg-obsidian text-ivory transition-transform duration-300 group-hover:scale-105">
               <span className="font-display text-lg font-semibold tracking-tighter">W</span>
@@ -59,7 +59,7 @@ export const Navbar: React.FC = () => {
             </div>
             <div className="flex flex-col leading-none">
               <span className="font-display text-lg sm:text-xl font-bold tracking-[0.14em] text-obsidian uppercase">
-                WOW MEN&apos;S WEAR
+                Wow Show
               </span>
               <span className="hidden sm:block text-[9px] tracking-[0.26em] text-ash uppercase mt-0.5">
                 Wear Your Style. Own Your Attitude.
@@ -94,15 +94,14 @@ export const Navbar: React.FC = () => {
             ))}
           </div>
 
-          {/* Utility Actions */}
+          {/* Customer Utility Actions (No Admin links anywhere) */}
           <div className="flex items-center gap-1.5 sm:gap-3">
             <Link
-              to="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-300 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-obsidian hover:bg-obsidian hover:text-ivory transition"
-              title="Admin Dashboard"
+              to={currentUser ? '/account' : '/login'}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-stone-300 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-obsidian hover:bg-obsidian hover:text-ivory transition"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
+              <User className="w-3.5 h-3.5" />
+              <span>{currentUser ? currentUser.fullName.split(' ')[0] : 'Sign In'}</span>
             </Link>
 
             <button
@@ -164,7 +163,7 @@ export const Navbar: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between border-b border-stone-200 pb-4">
                   <span className="font-display text-lg font-bold tracking-[0.14em] uppercase">
-                    WOW MEN&apos;S WEAR
+                    Wow Show
                   </span>
                   <button
                     type="button"
@@ -191,15 +190,15 @@ export const Navbar: React.FC = () => {
                     </NavLink>
                   ))}
                   <NavLink
-                    to="/admin"
+                    to={currentUser ? '/account' : '/login'}
                     className={({ isActive }) =>
                       `mt-2 flex items-center gap-2 rounded-xl border border-stone-300 px-3 py-3 text-sm font-medium uppercase tracking-[0.14em] transition ${
                         isActive ? 'bg-obsidian text-ivory' : 'text-obsidian hover:bg-stone-200/60'
                       }`
                     }
                   >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Admin Dashboard</span>
+                    <User className="w-4 h-4" />
+                    <span>{currentUser ? 'My Account' : 'Sign In / Register'}</span>
                   </NavLink>
                 </div>
               </div>

@@ -7,23 +7,23 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { formatPrice } from '../utils/format';
 
 export const CheckoutPage: React.FC = () => {
-  const { cart, cartSubtotal, shippingFee, cartTotal, placeOrder } = useStore();
+  const { cart, cartSubtotal, shippingFee, cartTotal, placeOrder, currentUser } = useStore();
   const navigate = useNavigate();
 
   usePageMeta(
-    "Checkout | WOW MEN'S WEAR",
-    "Complete your WOW MEN'S WEAR order securely."
+    'Checkout | Wow Show',
+    'Complete your Wow Show order securely.'
   );
 
   const [form, setForm] = useState({
-    customerName: '',
-    customerEmail: '',
-    customerPhone: '',
+    customerName: currentUser?.fullName || '',
+    customerEmail: currentUser?.email || '',
+    customerPhone: currentUser?.phone || '',
     shippingAddress: '',
-    city: '',
+    city: currentUser?.city || '',
     state: '',
     postalCode: '',
-    country: 'India',
+    country: currentUser?.country || 'India',
     paymentMethod: 'UPI / QR Instant Pay',
     notes: '',
   });

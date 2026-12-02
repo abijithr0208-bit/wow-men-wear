@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { submitContactMessage } from '../services/dataService';
 
 export const ContactPage: React.FC = () => {
+  const { siteContent } = useStore();
+
   usePageMeta(
-    "Contact | WOW MEN'S WEAR",
-    "Get in touch with WOW MEN'S WEAR customer concierge and studio support."
+    'Contact | Wow Show',
+    'Get in touch with Wow Show customer concierge and studio support.'
   );
 
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -35,22 +38,22 @@ export const ContactPage: React.FC = () => {
             Contact Us
           </h1>
           <p className="text-sm leading-relaxed text-ash">
-            Questions about sizing, bulk capsule inquiries, or order updates? Reach out to the WOW
-            MEN&apos;S WEAR studio team directly.
+            Questions about sizing, bulk capsule inquiries, or order updates? Reach out to the Wow
+            Show studio team directly.
           </p>
 
           <div className="space-y-4 pt-2 text-sm text-obsidian">
             <div className="flex items-center gap-3">
               <Mail className="w-4 h-4 text-champagne" />
-              <span>concierge@wowmenswear.com</span>
+              <span>{siteContent.contactEmail}</span>
             </div>
             <div className="flex items-center gap-3">
               <Phone className="w-4 h-4 text-champagne" />
-              <span>+91 98000 00000</span>
+              <span>{siteContent.contactPhone}</span>
             </div>
             <div className="flex items-center gap-3">
               <MapPin className="w-4 h-4 text-champagne" />
-              <span>WOW MEN&apos;S WEAR Studio Flagship, India</span>
+              <span>{siteContent.contactAddress}</span>
             </div>
           </div>
         </div>

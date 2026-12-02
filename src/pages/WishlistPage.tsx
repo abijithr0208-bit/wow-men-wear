@@ -10,8 +10,8 @@ export const WishlistPage: React.FC = () => {
   const { products, wishlist } = useStore();
 
   usePageMeta(
-    "Wishlist | WOW MEN'S WEAR",
-    "Your saved men's streetwear and graphic T-shirts from WOW MEN'S WEAR."
+    'Wishlist | Wow Show',
+    "Your saved men's streetwear and graphic T-shirts from Wow Show."
   );
 
   const savedProducts = useMemo(

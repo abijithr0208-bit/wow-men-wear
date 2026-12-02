@@ -10,11 +10,11 @@ interface ShopPageProps {
 export const ShopPage: React.FC<ShopPageProps> = ({ newArrivalsOnly = false }) => {
   usePageMeta(
     newArrivalsOnly
-      ? "New Arrivals | WOW MEN'S WEAR"
-      : "Shop Collection | WOW MEN'S WEAR",
+      ? 'New Arrivals | Wow Show'
+      : 'Shop Collection | Wow Show',
     newArrivalsOnly
-      ? "Explore the latest men's streetwear and graphic T-shirt arrivals from WOW MEN'S WEAR."
-      : "Browse all 15 authentic men's streetwear jerseys and graphic T-shirts from WOW MEN'S WEAR."
+      ? "Explore the latest men's streetwear and graphic T-shirt arrivals from Wow Show."
+      : "Browse all 15 authentic men's streetwear jerseys and graphic T-shirts from Wow Show."
   );
 
   return (
@@ -31,7 +31,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ newArrivalsOnly = false }) =
         subheading={
           newArrivalsOnly
             ? 'Fresh drops straight onto the studio rail — oversized silhouettes, anime jerseys, and statement prints.'
-            : 'Complete catalog of authentic WOW MEN’S WEAR garments. Toggle between On Hangers and On Models.'
+            : 'Complete catalog of authentic Wow Show garments. Toggle between On Hangers and On Models.'
         }
       />
     </motion.div>
