@@ -9,6 +9,12 @@ import type {
   SiteContent,
 } from '../types';
 
+// Production API URL via environment variable (empty string uses same-origin Vercel Serverless /api/*)
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+const USER_TOKEN_KEY = 'wow_show_user_token';
+const ADMIN_TOKEN_KEY = 'wow_show_admin_token';
+
 export const DEFAULT_CONTENT: SiteContent = {
   announcementItems: [
     'New Collection Available.',
@@ -28,11 +34,24 @@ export const DEFAULT_CONTENT: SiteContent = {
   contactAddress: 'Wow Show Studio Flagship, India',
 };
 
-async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+function getScopeToken(path: string): string | null {
+  try {
+    if (path.startsWith('/api/admin')) {
+      return sessionStorage.getItem(ADMIN_TOKEN_KEY) || sessionStorage.getItem(USER_TOKEN_KEY);
+    }
+    return sessionStorage.getItem(USER_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getScopeToken(path);
+  const res = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
     ...init,
@@ -108,23 +127,26 @@ export async function registerCustomerAccount(payload: {
   phone?: string;
   city?: string;
 }): Promise<AuthUser> {
-  const data = await apiFetch<{ user: AuthUser }>('/api/auth/register', {
+  const data = await apiFetch<{ user: AuthUser; token?: string }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  if (data.token) sessionStorage.setItem(USER_TOKEN_KEY, data.token);
   return data.user;
 }
 
 export async function loginCustomerAccount(email: string, password: string): Promise<AuthUser> {
-  const data = await apiFetch<{ user: AuthUser }>('/api/auth/login', {
+  const data = await apiFetch<{ user: AuthUser; token?: string }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
+  if (data.token) sessionStorage.setItem(USER_TOKEN_KEY, data.token);
   return data.user;
 }
 
 export async function logoutCustomerAccount(): Promise<void> {
-  await apiFetch('/api/auth/logout', { method: 'POST' });
+  sessionStorage.removeItem(USER_TOKEN_KEY);
+  await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
 }
 
 export async function fetchCurrentCustomer(): Promise<AuthUser | null> {
@@ -143,15 +165,17 @@ export async function fetchCustomerOrders(): Promise<Order[]> {
 
 // Separate Admin Auth APIs (role: "admin")
 export async function loginAdminAccount(email: string, password: string): Promise<AuthUser> {
-  const data = await apiFetch<{ admin: AuthUser }>('/api/admin/auth/login', {
+  const data = await apiFetch<{ admin: AuthUser; token?: string }>('/api/admin/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
+  if (data.token) sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
   return data.admin;
 }
 
 export async function logoutAdminAccount(): Promise<void> {
-  await apiFetch('/api/admin/auth/logout', { method: 'POST' });
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  await apiFetch('/api/admin/auth/logout', { method: 'POST' }).catch(() => undefined);
 }
 
 export async function fetchCurrentAdmin(): Promise<AuthUser | null> {
